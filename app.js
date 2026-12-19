@@ -82,7 +82,8 @@ $("tarife").addEventListener("click", e => { const b = e.target.closest(".tarif"
 
 function fillVertragsstart(sel) {
   const s = $("vertragsstart"), now = new Date(), opts = [];
-  for (let i = 0; i < 6; i++) { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); opts.push(iso(d)); }
+  const first = now.getDate() === 1 ? 0 : 1; // heute der 1.? dann ab heute, sonst ab nächstem Monat
+  for (let i = first; i < first + 6; i++) { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); opts.push(iso(d)); }
   if (sel && !opts.includes(sel)) opts.unshift(sel);
   s.innerHTML = `<option value="">Bitte wählen</option>` + opts.map(v => `<option value="${v}">${de(fromIso(v))}</option>`).join("");
   s.value = sel || "";
