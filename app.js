@@ -11,6 +11,9 @@ const TARIFE = [
 ];
 const QUELLEN = [["instagram","Instagram"],["facebook","Facebook"],["google","Google"],["website","Website"],
   ["empfehlung","Freunde / Mitglieder"],["firma","Firmenfitness"],["vorbei","Vorbeigelaufen"],["sonstiges","Sonstiges"]];
+const NO_TARIF = { key: "", name: "kein Tarif gewählt", price: "–", monat: 0 };
+const tarifObj = () => TARIFE.find(t => t.key === state.tarif) || NO_TARIF;
+const monatTxt = t => t.monat ? eur(t.monat) : "–";
 const SIG_LABEL = { sepa: "Unterschrift Kontoinhaber/in", mitglied: "Unterschrift Mitglied", trainer: "Unterschrift Trainer/in" };
 
 // Feldpositionen in der Vorlage (pt, Ursprung oben links) – aus dem Tablet-PDF übernommen.
@@ -143,7 +146,7 @@ $("resetBtn").addEventListener("click", () => {
 });
 
 /* ---------- Pflichtfelder markieren ---------- */
-["vorname","nachname","geburtsdatum","strasse","plz","ort","email","vertragsstart","iban","sepa_ort_datum","ort_datum"].forEach(id => {
+["vorname","nachname","email","vertragsstart","iban"].forEach(id => {
   const l = $(id).closest("label"); if (!l) return;
   const sp = document.createElement("span"), field = $(id);
   while (l.firstChild && l.firstChild !== field) sp.appendChild(l.firstChild);
@@ -242,10 +245,9 @@ window.addEventListener("resize", () => { if (!$("sigModal").hidden) { const r0 
 /* ---------- Prüfen ---------- */
 function validate() {
   const bad = [];
-  const need = ["vorname","nachname","strasse","plz","ort","email","iban","vertragsstart","sepa_ort_datum","ort_datum"];
+  const need = ["vorname","nachname","email","vertragsstart","iban"];
   need.forEach(id => { if (!$(id).value.trim()) bad.push([id, id === "vertragsstart" ? "Vertragsstart bitte vom Trainer auswählen" : "Bitte ausfüllen"]); });
   if ($("geburtsdatum").value && !parseDe($("geburtsdatum").value)) bad.push(["geburtsdatum", "Geburtsdatum als TT.MM.JJJJ"]);
-  if (!$("geburtsdatum").value.trim()) bad.push(["geburtsdatum", "Bitte ausfüllen"]);
   if ($("plz").value && !/^\d{5}$/.test($("plz").value.trim())) bad.push(["plz", "PLZ hat 5 Ziffern"]);
   if ($("email").value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("email").value.trim())) bad.push(["email", "E-Mail-Adresse prüfen"]);
   if ($("iban").value && !ibanOk($("iban").value)) bad.push(["iban", "IBAN ist ungültig, bitte prüfen"]);
@@ -316,7 +318,7 @@ async function makePdf() {
   vals.anteilige_tage = vals.anteilige_tage !== "" ? `${vals.anteilige_tage} Tage` : "";
   for (const [id, r] of Object.entries(POS)) id === "sondervermerk" ? wrapText(page, font, vals[id], r) : fitText(page, font, vals[id], r);
   QUELLEN.forEach(([k]) => { if ($("quelle_" + k).checked) check(page, CB["quelle_" + k]); });
-  check(page, CB["tarif_" + state.tarif]);
+  if (state.tarif) check(page, CB["tarif_" + state.tarif]);
   for (const [k, [x0, y0, x1, y1]] of Object.entries(SIGPOS)) {
     const img = await doc.embedPng(state.sigs[k].png);
     const bw = x1 - x0, bh = y1 - y0, k2 = Math.min(bw / img.width, bh / img.height);
@@ -351,12 +353,12 @@ $("f").addEventListener("submit", async e => {
 
 function showDone(vals) {
   $("formView").hidden = true; $("doneView").hidden = false; window.scrollTo(0, 0);
-  const t = TARIFE.find(t => t.key === state.tarif);
+  const t = tarifObj();
   $("doneTitle").textContent = "Vertrag ist erstellt";
   $("doneWho").textContent = `${vals.vorname} ${vals.nachname} · ${t.name} · Vertragsstart ${vals.vertragsstart}`;
   $("openPdf").href = $("dlPdf").href = state.blobUrl; $("dlPdf").download = state.fileName;
   const rows = [["Name", `${vals.vorname} ${vals.nachname}`], ["Geburtsdatum", vals.geburtsdatum], ["Adresse", `${vals.strasse}, ${vals.plz} ${vals.ort}`],
-    ["E-Mail", vals.email], ["Telefon", vals.telefon], ["Tarif", `${t.name}, ${t.price} € pro Woche (${eur(t.monat)} pro Monat)`],
+    ["E-Mail", vals.email], ["Telefon", vals.telefon], ["Tarif", state.tarif ? `${t.name}, ${t.price} € pro Woche (${eur(t.monat)} pro Monat)` : t.name],
     ["Trainingsbeginn", vals.trainingsstart], ["Vertragsstart", vals.vertragsstart], ["Anteilige Tage", vals.anteilige_tage], ["IBAN", vals.iban],
     ["Sondervermerk", vals.sondervermerk], ["Datei", state.fileName]].filter(r => r[1]);
   $("summary").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
@@ -462,10 +464,10 @@ async function sendMessage(message) {
   await graph("POST", me ? "/me/sendMail" : `/users/${encodeURIComponent(sender)}/sendMail`, JSON.stringify({ message, saveToSentItems: true }), { "Content-Type": "application/json" });
 }
 async function intern() {
-  const v = state.vals, t = TARIFE.find(t => t.key === state.tarif);
+  const v = state.vals, t = tarifObj();
   const quellen = QUELLEN.filter(([k]) => $("quelle_" + k).checked).map(([k, l]) => k === "sonstiges" && v.quelle_text ? `Sonstiges: ${v.quelle_text}` : l).join(", ");
   const rows = [["Vorname", v.vorname], ["Nachname", v.nachname], ["Geburtsdatum", v.geburtsdatum], ["Straße", v.strasse], ["PLZ / Ort", `${v.plz} ${v.ort}`],
-    ["E-Mail", v.email], ["Telefon", v.telefon], ["Tarif", `${t.name} (${t.price} € / Woche)`], ["Monatsbeitrag", eur(t.monat)],
+    ["E-Mail", v.email], ["Telefon", v.telefon], ["Tarif", state.tarif ? `${t.name} (${t.price} € / Woche)` : t.name], ["Monatsbeitrag", monatTxt(t)],
     ["Trainingsbeginn", v.trainingsstart], ["Vertragsstart", v.vertragsstart], ["Anteilige Tage", v.anteilige_tage],
     ["Kontoinhaber/in", v.kontoinhaber || `${v.vorname} ${v.nachname}`], ["IBAN", v.iban], ["BIC", v.bic], ["Kreditinstitut", v.bank],
     ["Aufmerksam durch", quellen], ["Sondervermerk", v.sondervermerk], ["Aufgenommen mit", account.username], ["Vertrags-ID", state.id]];
@@ -482,9 +484,9 @@ ${state.webUrl ? `<p><a href="${esc(state.webUrl)}">Vertrag im OneDrive öffnen<
 }
 async function mail() {
   const to = $("email").value.trim(), vn = $("vorname").value.trim();
-  const t = TARIFE.find(t => t.key === state.tarif);
+  const t = tarifObj();
   const html = `<p>Hallo ${esc(vn)},</p>
-<p>herzlich willkommen im CORE Sportclub! Im Anhang findest du deinen Mitgliedsvertrag (${esc(t.name)}) mit unseren Allgemeinen Geschäftsbedingungen als PDF für deine Unterlagen.</p>
+<p>herzlich willkommen im CORE Sportclub! Im Anhang findest du deinen Mitgliedsvertrag${state.tarif ? ` (${esc(t.name)})` : ""} mit unseren Allgemeinen Geschäftsbedingungen als PDF für deine Unterlagen.</p>
 <p>In Kürze bekommst du von uns noch eine separate E-Mail mit der Einladung in unser Buchungssystem. Darüber richtest du deinen Zugang ein und kannst deine Kurse buchen.</p>
 <p>Wenn du Fragen hast, antworte einfach auf diese E-Mail.</p>
 <p>Sportliche Grüße<br>Dein CORE-Team</p>
