@@ -40,7 +40,7 @@
         <label>E-Mail <small>(bekommt die Vertragskopie)</small><input id="email" type="email" required inputmode="email" autocapitalize="off" spellcheck="false"></label>
       </div>
       <fieldset class="chips">
-        <legend>Aufmerksam geworden durch</legend>
+        <legend>Aufmerksam geworden durch <small>(Pflicht, mehrere möglich)</small></legend>
         <div id="quellen"></div>
         <label class="inline">Sonstiges<input id="quelle_text" placeholder="z. B. Flyer"></label>
       </fieldset>
@@ -50,10 +50,10 @@
       <h2><span>2</span>Mitgliedschaft</h2>
       <div class="tarife" id="tarife" role="radiogroup" aria-label="Tarif"></div>
       <p class="tinfo"><b>12 Monate Mindestlaufzeit</b>, danach monatlich kündbar (Frist: 1 Monat).<br>
-        Monatliche Lastschrift: Wochenbeitrag × 52 Wochen ÷ 12 Monate<span id="monat"></span>.</p>
+        Monatliche Lastschrift (Wochenbeitrag × 52 Wochen ÷ 12 Monate, gerundet)<span id="monat"></span>.</p>
       <div class="grid g3">
         <label>Trainingsbeginn<input id="trainingsstart" type="date"></label>
-        <label>Vertragsstart (1. eines Monats)<select id="vertragsstart" required></select></label>
+        <label>Vertragsstart <small>(vom Trainer auszufüllen)</small><select id="vertragsstart" required></select></label>
         <label>Anteilige Tage bis Vertragsstart<input id="anteilige_tage" inputmode="numeric"></label>
       </div>
     </section>
@@ -83,6 +83,7 @@
     <section>
       <h2><span>5</span>Vertragsabschluss</h2>
       <p class="small">Mit meiner Unterschrift schließe ich die oben gewählte Mitgliedschaft ab. Es gelten die <a href="#" id="agbLink">Allgemeinen Geschäftsbedingungen</a> einschließlich der Datenschutzhinweise, die ich zur Kenntnis genommen habe. Bei Minderjährigen unterschreibt zusätzlich ein/e Erziehungsberechtigte/r.</p>
+      <div class="agbbox" id="agbBox" tabindex="0" aria-label="Allgemeine Geschäftsbedingungen">AGB werden geladen …</div>
       <p class="warn" id="minorWarn" hidden>Das Mitglied ist minderjährig. Bitte zusätzlich die Unterschrift eines Erziehungsberechtigten einholen und im Sondervermerk festhalten.</p>
       <div class="grid g-sig2">
         <label>Ort, Datum<input id="ort_datum" required></label>

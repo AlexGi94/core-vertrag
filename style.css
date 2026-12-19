@@ -94,3 +94,7 @@ body.lock{overflow:hidden}
 }
 .rot{display:none;margin-left:auto;font-size:13px;color:var(--acc-ink);font-style:normal}
 @media(orientation:portrait) and (max-width:700px){.rot{display:inline}}
+.agbbox{max-height:320px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1.5px solid var(--line);border-radius:10px;padding:4px 16px 14px;margin:0 0 14px;font-size:14px;line-height:1.5;color:#333;background:#fafafa}
+.agbbox h1{font-size:17px;margin:12px 0 2px}.agbbox .sub{font-size:13px;color:var(--acc-ink);margin:0 0 6px}.agbbox h3{font-size:13px;text-transform:uppercase;margin:12px 0 2px;color:var(--dark)}.agbbox p{margin:0}
+#quellen.bad{outline:2px solid var(--bad);outline-offset:6px;border-radius:10px;background:none!important}
+.chips legend small{font-weight:400;color:var(--mute)}

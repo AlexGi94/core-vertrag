@@ -5,9 +5,9 @@ const $ = id => document.getElementById(id);
 const PH = 841.92; // Seitenhöhe A4 in pt (Vorlage)
 
 const TARIFE = [
-  { key: "basic", name: "CORE Basic", units: "1x Trainingseinheit / Woche", price: 14, sub: "Der Einstieg ins CORE-Training" },
-  { key: "lover", name: "CORE Lover", units: "3x Trainingseinheiten / Woche", price: 28, sub: "Für alle, die regelmäßig dranbleiben" },
-  { key: "addicted", name: "CORE Addicted", units: "Unbegrenzte Trainingseinheiten / Woche", price: 33, sub: "Training so oft du willst" }
+  { key: "basic", name: "CORE Basic", units: "1x Trainingseinheit / Woche", price: 14, monat: 59, sub: "Der Einstieg ins CORE-Training" },
+  { key: "lover", name: "CORE Lover", units: "3x Trainingseinheiten / Woche", price: 28, monat: 120, sub: "Für alle, die regelmäßig dranbleiben" },
+  { key: "addicted", name: "CORE Addicted", units: "Unbegrenzte Trainingseinheiten / Woche", price: 33, monat: 140, sub: "Training so oft du willst" }
 ];
 const QUELLEN = [["instagram","Instagram"],["facebook","Facebook"],["google","Google"],["website","Website"],
   ["empfehlung","Freunde / Mitglieder"],["firma","Firmenfitness"],["vorbei","Vorbeigelaufen"],["sonstiges","Sonstiges"]];
@@ -73,7 +73,7 @@ function setTarif(k) {
   document.querySelectorAll(".tarif").forEach(b => b.setAttribute("aria-checked", b.dataset.t === k));
   $("tarife").classList.remove("bad");
   const t = TARIFE.find(t => t.key === k);
-  $("monat").textContent = t ? ` = ${eur(Math.round(t.price * 52 / 12 * 100) / 100)} pro Monat` : "";
+  $("monat").textContent = t ? ` = ${eur(t.monat)} pro Monat` : "";
 }
 $("tarife").addEventListener("click", e => { const b = e.target.closest(".tarif"); if (b) setTarif(b.dataset.t); });
 
@@ -81,8 +81,8 @@ function fillVertragsstart(sel) {
   const s = $("vertragsstart"), now = new Date(), opts = [];
   for (let i = 0; i < 6; i++) { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); opts.push(iso(d)); }
   if (sel && !opts.includes(sel)) opts.unshift(sel);
-  s.innerHTML = opts.map(v => `<option value="${v}">${de(fromIso(v))}</option>`).join("");
-  if (sel) s.value = sel;
+  s.innerHTML = `<option value="">Bitte wählen</option>` + opts.map(v => `<option value="${v}">${de(fromIso(v))}</option>`).join("");
+  s.value = sel || "";
 }
 function autoStart() {
   const tsv = $("trainingsstart").value; if (!tsv) return;
@@ -93,7 +93,8 @@ function autoStart() {
 }
 $("trainingsstart").addEventListener("change", autoStart);
 $("vertragsstart").addEventListener("change", () => {
-  const tsv = $("trainingsstart").value; if (!tsv) return;
+  $("vertragsstart").classList.remove("bad");
+  const tsv = $("trainingsstart").value; if (!tsv || !$("vertragsstart").value) return;
   const n = Math.round((fromIso($("vertragsstart").value) - fromIso(tsv)) / 864e5);
   $("anteilige_tage").value = Math.max(0, n);
 });
@@ -115,13 +116,14 @@ $("iban").addEventListener("input", e => {
   el.value = s.replace(/(.{4})/g, "$1 ").trim();
 });
 $("bic").addEventListener("input", e => e.target.value = e.target.value.toUpperCase().replace(/\s/g, ""));
-$("quelle_text").addEventListener("input", e => { if (e.target.value.trim()) $("quelle_sonstiges").checked = true; });
+$("quelle_text").addEventListener("input", e => { if (e.target.value.trim()) $("quelle_sonstiges").checked = true; $("quellen").classList.remove("bad"); });
+$("quellen").addEventListener("change", () => $("quellen").classList.remove("bad"));
 document.addEventListener("input", e => e.target.classList?.remove("bad"));
 
 function defaults() {
   const today = new Date();
   $("trainingsstart").value = iso(today);
-  autoStart();
+  fillVertragsstart(); $("anteilige_tage").value = "";
   $("sepa_ort_datum").value = $("ort_datum").value = `Darmstadt, ${de(today)}`;
 }
 
@@ -141,6 +143,11 @@ $("resetBtn").addEventListener("click", () => {
 });
 
 /* ---------- AGB ---------- */
+fetch("agb.html").then(r => r.text()).then(h => {
+  const d = new DOMParser().parseFromString(h, "text/html");
+  d.querySelectorAll("script,style").forEach(x => x.remove());
+  $("agbBox").replaceChildren(...d.body.childNodes);
+}).catch(() => {});
 $("agbLink").addEventListener("click", e => { e.preventDefault(); $("agbFrame").src = "agb.html"; $("agbModal").hidden = false; document.body.classList.add("lock"); });
 $("agbClose").addEventListener("click", () => { $("agbModal").hidden = true; document.body.classList.remove("lock"); });
 
@@ -225,13 +232,15 @@ window.addEventListener("resize", () => { if (!$("sigModal").hidden) { const r0 
 /* ---------- Prüfen ---------- */
 function validate() {
   const bad = [];
-  const need = ["vorname","nachname","strasse","plz","ort","email","iban","sepa_ort_datum","ort_datum"];
-  need.forEach(id => { if (!$(id).value.trim()) bad.push([id, "Bitte ausfüllen"]); });
+  const need = ["vorname","nachname","strasse","plz","ort","email","iban","vertragsstart","sepa_ort_datum","ort_datum"];
+  need.forEach(id => { if (!$(id).value.trim()) bad.push([id, id === "vertragsstart" ? "Vertragsstart bitte vom Trainer auswählen" : "Bitte ausfüllen"]); });
   if ($("geburtsdatum").value && !parseDe($("geburtsdatum").value)) bad.push(["geburtsdatum", "Geburtsdatum als TT.MM.JJJJ"]);
   if (!$("geburtsdatum").value.trim()) bad.push(["geburtsdatum", "Bitte ausfüllen"]);
   if ($("plz").value && !/^\d{5}$/.test($("plz").value.trim())) bad.push(["plz", "PLZ hat 5 Ziffern"]);
   if ($("email").value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("email").value.trim())) bad.push(["email", "E-Mail-Adresse prüfen"]);
   if ($("iban").value && !ibanOk($("iban").value)) bad.push(["iban", "IBAN ist ungültig, bitte prüfen"]);
+  if (!QUELLEN.some(([k]) => $("quelle_" + k).checked)) bad.push(["quellen", "Bitte angeben, wie das Mitglied auf uns aufmerksam wurde"]);
+  else if ($("quelle_sonstiges").checked && !$("quelle_text").value.trim()) bad.push(["quelle_text", "Bitte bei Sonstiges kurz eintragen, wodurch"]);
   if (!state.tarif) bad.push(["tarife", "Bitte einen Tarif wählen"]);
   ["sepa", "mitglied", "trainer"].forEach(k => { if (!state.sigs[k]) bad.push(["sig_" + k, SIG_LABEL[k] + " fehlt"]); });
   document.querySelectorAll(".bad").forEach(el => el.classList.remove("bad"));
@@ -337,7 +346,7 @@ function showDone(vals) {
   $("doneWho").textContent = `${vals.vorname} ${vals.nachname} · ${t.name} · Vertragsstart ${vals.vertragsstart}`;
   $("openPdf").href = $("dlPdf").href = state.blobUrl; $("dlPdf").download = state.fileName;
   const rows = [["Name", `${vals.vorname} ${vals.nachname}`], ["Geburtsdatum", vals.geburtsdatum], ["Adresse", `${vals.strasse}, ${vals.plz} ${vals.ort}`],
-    ["E-Mail", vals.email], ["Telefon", vals.telefon], ["Tarif", `${t.name}, ${t.price} € pro Woche (${eur(Math.round(t.price * 52 / 12 * 100) / 100)} pro Monat)`],
+    ["E-Mail", vals.email], ["Telefon", vals.telefon], ["Tarif", `${t.name}, ${t.price} € pro Woche (${eur(t.monat)} pro Monat)`],
     ["Trainingsbeginn", vals.trainingsstart], ["Vertragsstart", vals.vertragsstart], ["Anteilige Tage", vals.anteilige_tage], ["IBAN", vals.iban],
     ["Sondervermerk", vals.sondervermerk], ["Datei", state.fileName]].filter(r => r[1]);
   $("summary").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
@@ -439,6 +448,7 @@ async function mail() {
   const t = TARIFE.find(t => t.key === state.tarif);
   const html = `<p>Hallo ${esc(vn)},</p>
 <p>herzlich willkommen im CORE Sportclub! Im Anhang findest du deinen Mitgliedsvertrag (${esc(t.name)}) mit unseren Allgemeinen Geschäftsbedingungen als PDF für deine Unterlagen.</p>
+<p>In Kürze bekommst du von uns noch eine separate E-Mail mit der Einladung in unser Buchungssystem. Darüber richtest du deinen Zugang ein und kannst deine Kurse buchen.</p>
 <p>Wenn du Fragen hast, antworte einfach auf diese E-Mail.</p>
 <p>Sportliche Grüße<br>Dein CORE-Team</p>
 <p style="color:#888;font-size:12px">Gym One CS GmbH · CORE Sportclub · Donnersbergring 14 · 64295 Darmstadt · www.core-darmstadt.com</p>`;
