@@ -11,7 +11,7 @@ const TARIFE = [
 ];
 const QUELLEN = [["instagram","Instagram"],["facebook","Facebook"],["google","Google"],["website","Website"],
   ["empfehlung","Freunde / Mitglieder"],["firma","Firmenfitness"],["vorbei","Vorbeigelaufen"],["sonstiges","Sonstiges"]];
-const NO_TARIF = { key: "", name: "kein Tarif gewählt", price: "–", monat: 0 };
+const NO_TARIF = { key: "", name: "kein Tarif gewählt (siehe Sondervermerk)", price: "–", monat: 0 };
 const tarifObj = () => TARIFE.find(t => t.key === state.tarif) || NO_TARIF;
 const monatTxt = t => t.monat ? eur(t.monat) : "–";
 const SIG_LABEL = { sepa: "Unterschrift Kontoinhaber/in", mitglied: "Unterschrift Mitglied", trainer: "Unterschrift Trainer/in" };
@@ -153,7 +153,7 @@ $("resetBtn").addEventListener("click", () => {
   sp.firstChild.after(Object.assign(document.createElement("b"), { className: "req", textContent: "*" }));
   l.prepend(sp);
 });
-document.querySelectorAll(".siglbl, .chips legend, #tarifLbl").forEach(el => el.firstChild.after(Object.assign(document.createElement("b"), { className: "req", textContent: "*" })));
+document.querySelectorAll(".siglbl, .chips legend").forEach(el => el.firstChild.after(Object.assign(document.createElement("b"), { className: "req", textContent: "*" })));
 
 /* ---------- AGB ---------- */
 fetch("agb.html").then(r => r.text()).then(h => {
@@ -253,7 +253,6 @@ function validate() {
   if ($("iban").value && !ibanOk($("iban").value)) bad.push(["iban", "IBAN ist ungültig, bitte prüfen"]);
   if (!QUELLEN.some(([k]) => $("quelle_" + k).checked)) bad.push(["quellen", "Bitte angeben, wie das Mitglied auf uns aufmerksam wurde"]);
   else if ($("quelle_sonstiges").checked && !$("quelle_text").value.trim()) bad.push(["quelle_text", "Bitte bei Sonstiges kurz eintragen, wodurch"]);
-  if (!state.tarif) bad.push(["tarife", "Bitte einen Tarif wählen"]);
   ["sepa", "mitglied", "trainer"].forEach(k => { if (!state.sigs[k]) bad.push(["sig_" + k, SIG_LABEL[k] + " fehlt"]); });
   document.querySelectorAll(".bad").forEach(el => el.classList.remove("bad"));
   bad.forEach(([id]) => $(id).classList.add("bad"));

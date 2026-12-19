@@ -1,5 +1,5 @@
 // Hält die App-Dateien offline bereit. Immer zuerst aus dem Netz laden, damit Updates sofort ankommen.
-const C = "core-vertrag-v7";
+const C = "core-vertrag-v8";
 const FILES = ["./", "index.html", "style.css", "app.js", "config.js", "agb.html", "logo.jpg", "vertrag-vorlage.pdf",
   "vendor/pdf-lib.min.js", "vendor/msal-browser.min.js", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
