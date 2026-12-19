@@ -98,3 +98,6 @@ body.lock{overflow:hidden}
 .agbbox h1{font-size:17px;margin:12px 0 2px}.agbbox .sub{font-size:13px;color:var(--acc-ink);margin:0 0 6px}.agbbox h3{font-size:13px;text-transform:uppercase;margin:12px 0 2px;color:var(--dark)}.agbbox p{margin:0}
 #quellen.bad{outline:2px solid var(--bad);outline-offset:6px;border-radius:10px;background:none!important}
 .chips legend small{font-weight:400;color:var(--mute)}
+.req{color:var(--bad);font-weight:700;margin:0 4px 0 2px}
+.reqnote{font-size:13px;color:var(--mute);margin:-6px 0 8px;text-align:right}
+.lbl2{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 6px}

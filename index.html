@@ -25,6 +25,7 @@
   <form id="f" autocomplete="off" novalidate>
     <section>
       <h2><span>1</span>Persönliche Daten</h2>
+      <p class="reqnote"><b class="req">*</b> Pflichtfeld</p>
       <div class="grid g3">
         <label>Vorname<input id="vorname" required autocapitalize="words"></label>
         <label>Nachname<input id="nachname" required autocapitalize="words"></label>
@@ -40,7 +41,7 @@
         <label>E-Mail <small>(bekommt die Vertragskopie)</small><input id="email" type="email" required inputmode="email" autocapitalize="off" spellcheck="false"></label>
       </div>
       <fieldset class="chips">
-        <legend>Aufmerksam geworden durch <small>(Pflicht, mehrere möglich)</small></legend>
+        <legend>Aufmerksam geworden durch <small>(mehrere möglich)</small></legend>
         <div id="quellen"></div>
         <label class="inline">Sonstiges<input id="quelle_text" placeholder="z. B. Flyer"></label>
       </fieldset>
@@ -48,6 +49,7 @@
 
     <section>
       <h2><span>2</span>Mitgliedschaft</h2>
+      <p class="lbl2" id="tarifLbl">Tarif wählen</p>
       <div class="tarife" id="tarife" role="radiogroup" aria-label="Tarif"></div>
       <p class="tinfo"><b>12 Monate Mindestlaufzeit</b>, danach monatlich kündbar (Frist: 1 Monat).<br>
         Monatliche Lastschrift (Wochenbeitrag × 52 Wochen ÷ 12 Monate, gerundet)<span id="monat"></span>.</p>

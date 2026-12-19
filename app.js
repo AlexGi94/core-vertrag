@@ -142,6 +142,16 @@ $("resetBtn").addEventListener("click", () => {
   setTimeout(() => { delete $("resetBtn").dataset.arm; $("resetBtn").textContent = "Leeren"; }, 4000);
 });
 
+/* ---------- Pflichtfelder markieren ---------- */
+["vorname","nachname","geburtsdatum","strasse","plz","ort","email","vertragsstart","iban","sepa_ort_datum","ort_datum"].forEach(id => {
+  const l = $(id).closest("label"); if (!l) return;
+  const sp = document.createElement("span"), field = $(id);
+  while (l.firstChild && l.firstChild !== field) sp.appendChild(l.firstChild);
+  sp.firstChild.after(Object.assign(document.createElement("b"), { className: "req", textContent: "*" }));
+  l.prepend(sp);
+});
+document.querySelectorAll(".siglbl, .chips legend, #tarifLbl").forEach(el => el.firstChild.after(Object.assign(document.createElement("b"), { className: "req", textContent: "*" })));
+
 /* ---------- AGB ---------- */
 fetch("agb.html").then(r => r.text()).then(h => {
   const d = new DOMParser().parseFromString(h, "text/html");
