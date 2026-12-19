@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CORE Vertrag</title>
+<meta name="theme-color" content="#2f2e2e">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CORE Vertrag">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <img src="logo.jpg" alt="CORE Sportclub" class="toplogo">
+  <div class="toptitle"><b>Mitgliedsvertrag</b><span>CORE Sportclub Darmstadt</span></div>
+  <div class="acct" id="acct"></div>
+</header>
+
+<main id="formView">
+  <form id="f" autocomplete="off" novalidate>
+    <section>
+      <h2><span>1</span>Persönliche Daten</h2>
+      <div class="grid g3">
+        <label>Vorname<input id="vorname" required autocapitalize="words"></label>
+        <label>Nachname<input id="nachname" required autocapitalize="words"></label>
+        <label>Geburtsdatum<input id="geburtsdatum" required inputmode="numeric" placeholder="TT.MM.JJJJ" maxlength="10"></label>
+      </div>
+      <div class="grid g-addr">
+        <label>Straße / Hausnr.<input id="strasse" required autocapitalize="words"></label>
+        <label>PLZ<input id="plz" required inputmode="numeric" maxlength="5"></label>
+        <label>Wohnort<input id="ort" required autocapitalize="words"></label>
+      </div>
+      <div class="grid g2">
+        <label>Telefon / Mobil<input id="telefon" type="tel" inputmode="tel"></label>
+        <label>E-Mail <small>(bekommt die Vertragskopie)</small><input id="email" type="email" required inputmode="email" autocapitalize="off" spellcheck="false"></label>
+      </div>
+      <fieldset class="chips">
+        <legend>Aufmerksam geworden durch</legend>
+        <div id="quellen"></div>
+        <label class="inline">Sonstiges<input id="quelle_text" placeholder="z. B. Flyer"></label>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2><span>2</span>Mitgliedschaft</h2>
+      <div class="tarife" id="tarife" role="radiogroup" aria-label="Tarif"></div>
+      <p class="tinfo"><b>12 Monate Mindestlaufzeit</b>, danach monatlich kündbar (Frist: 1 Monat).<br>
+        Monatliche Lastschrift: Wochenbeitrag × 52 Wochen ÷ 12 Monate<span id="monat"></span>.</p>
+      <div class="grid g3">
+        <label>Trainingsbeginn<input id="trainingsstart" type="date"></label>
+        <label>Vertragsstart (1. eines Monats)<select id="vertragsstart" required></select></label>
+        <label>Anteilige Tage bis Vertragsstart<input id="anteilige_tage" inputmode="numeric"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2><span>3</span>SEPA-Lastschriftmandat</h2>
+      <p class="small">Gläubiger-ID: <b>DE22ZZZ00002875041</b>. Ich ermächtige die Gym One CS GmbH (CORE Sportclub), Zahlungen von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die von der Gym One CS GmbH auf mein Konto gezogenen Lastschriften einzulösen. Hinweis: Ich kann innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrages verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen.</p>
+      <div class="grid g2">
+        <label>IBAN<input id="iban" required autocapitalize="characters" spellcheck="false" placeholder="DE00 0000 0000 0000 0000 00"></label>
+        <label>Kontoinhaber/in <small>(falls abweichend)</small><input id="kontoinhaber" autocapitalize="words"></label>
+      </div>
+      <div class="grid g-bank">
+        <label>Kreditinstitut<input id="bank"></label>
+        <label>BIC<input id="bic" autocapitalize="characters" spellcheck="false"></label>
+      </div>
+      <div class="grid g-sig">
+        <label>Ort, Datum<input id="sepa_ort_datum" required></label>
+        <div class="sigwrap"><button type="button" class="sig" data-sig="sepa" id="sig_sepa"><span>Zum Unterschreiben tippen</span></button><div class="siglbl">Unterschrift Kontoinhaber/in</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span>4</span>Sondervermerk</h2>
+      <label>Vom Studio auszufüllen (z. B. individuelle Vereinbarungen)<textarea id="sondervermerk" rows="3"></textarea></label>
+    </section>
+
+    <section>
+      <h2><span>5</span>Vertragsabschluss</h2>
+      <p class="small">Mit meiner Unterschrift schließe ich die oben gewählte Mitgliedschaft ab. Es gelten die <a href="#" id="agbLink">Allgemeinen Geschäftsbedingungen</a> einschließlich der Datenschutzhinweise, die ich zur Kenntnis genommen habe. Bei Minderjährigen unterschreibt zusätzlich ein/e Erziehungsberechtigte/r.</p>
+      <p class="warn" id="minorWarn" hidden>Das Mitglied ist minderjährig. Bitte zusätzlich die Unterschrift eines Erziehungsberechtigten einholen und im Sondervermerk festhalten.</p>
+      <div class="grid g-sig2">
+        <label>Ort, Datum<input id="ort_datum" required></label>
+        <div class="sigwrap"><button type="button" class="sig" data-sig="mitglied" id="sig_mitglied"><span>Zum Unterschreiben tippen</span></button><div class="siglbl">Unterschrift Mitglied</div></div>
+        <div class="sigwrap"><button type="button" class="sig" data-sig="trainer" id="sig_trainer"><span>Zum Unterschreiben tippen</span></button><div class="siglbl">Unterschrift Trainer/in</div></div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="ghost" id="resetBtn">Leeren</button>
+      <button type="submit" class="primary" id="makeBtn">Vertrag erstellen</button>
+    </div>
+  </form>
+</main>
+
+<main id="doneView" hidden>
+  <section class="done">
+    <h2 id="doneTitle">Vertrag ist erstellt</h2>
+    <p id="doneWho"></p>
+    <ul class="steps" id="steps"></ul>
+    <div class="actions col">
+      <button type="button" class="primary" id="sendBtn">Kopie senden und ablegen</button>
+      <a class="btn ghost" id="openPdf" target="_blank" rel="noopener">PDF ansehen</a>
+      <a class="btn ghost" id="dlPdf">PDF herunterladen</a>
+      <button type="button" class="ghost" id="backBtn">Zurück und ändern</button>
+      <button type="button" class="ghost" id="nextBtn">Nächster Vertrag</button>
+    </div>
+    <dl class="summary" id="summary"></dl>
+  </section>
+</main>
+
+<div class="modal" id="sigModal" hidden>
+  <div class="sigpanel">
+    <div class="sighead"><b id="sigTitle">Unterschrift</b><span id="sigName"></span><em class="rot">Tipp: Handy quer halten</em></div>
+    <div class="sigarea"><canvas id="sigCanvas"></canvas><div class="sigline"></div><div class="sighint" id="sigHint">Hier unterschreiben</div></div>
+    <div class="sigbtns">
+      <button type="button" class="ghost" id="sigClear">Löschen</button>
+      <button type="button" class="ghost" id="sigCancel">Abbrechen</button>
+      <button type="button" class="primary" id="sigOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="agbModal" hidden>
+  <div class="agbpanel"><iframe id="agbFrame" title="AGB"></iframe><div class="sigbtns"><button type="button" class="primary" id="agbClose">Schließen</button></div></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/msal-browser.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
