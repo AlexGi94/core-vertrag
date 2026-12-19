@@ -4,8 +4,8 @@
 // Solange sie leer sind, funktioniert die App ohne Microsoft: Vertrag ausfüllen,
 // unterschreiben und PDF herunterladen geht, Senden und Ablegen nicht.
 window.CORE_CONFIG = {
-  clientId: "",
-  tenantId: "",
+  clientId: "7b7111fc-c62f-4521-857a-9a77ae9a5fbe",
+  tenantId: "8a20aee2-cc8d-4dcf-beac-989c64db8775",
 
   // Von dieser Adresse geht die Kopie an das Mitglied.
   // Das angemeldete Konto braucht dafür "Senden als" auf dieses Postfach.
