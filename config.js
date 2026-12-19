@@ -11,6 +11,9 @@ window.CORE_CONFIG = {
   // Das angemeldete Konto braucht dafür "Senden als" auf dieses Postfach.
   absender: "kontakt@core-darmstadt.com",
 
+  // Interne Info "Neuer Vertrag – Virtuagym anlegen" (mit allen Daten und PDF) geht an:
+  internAn: "kontakt@core-darmstadt.com",
+
   // Optional: zusätzliche Kopie an das Studio (leer lassen = keine).
   bccStudio: "",
 

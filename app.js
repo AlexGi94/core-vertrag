@@ -33,7 +33,7 @@ const SIGPOS = { sepa:[136,522,420,552], mitglied:[136,703,340,735.5], trainer:[
 const TEXT_IDS = ["vorname","nachname","geburtsdatum","strasse","plz","ort","telefon","email","quelle_text",
   "trainingsstart","vertragsstart","anteilige_tage","iban","kontoinhaber","bank","bic","sepa_ort_datum","sondervermerk","ort_datum"];
 
-const state = { tarif: null, sigs: {}, pdf: null, fileName: "", blobUrl: "", done: { upload: false, mail: false }, id: "" };
+const state = { tarif: null, sigs: {}, pdf: null, fileName: "", blobUrl: "", done: { upload: false, mail: false, intern: false }, id: "" };
 
 /* ---------- Hilfen ---------- */
 const pad = n => String(n).padStart(2, "0");
@@ -133,7 +133,7 @@ function resetForm() {
   document.querySelectorAll(".bad").forEach(el => el.classList.remove("bad"));
   $("minorWarn").hidden = true;
   if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
-  Object.assign(state, { pdf: null, blobUrl: "", fileName: "", done: { upload: false, mail: false } });
+  Object.assign(state, { pdf: null, blobUrl: "", fileName: "", webUrl: "", done: { upload: false, mail: false, intern: false } });
   defaults();
 }
 $("resetBtn").addEventListener("click", () => {
@@ -343,7 +343,7 @@ $("f").addEventListener("submit", async e => {
     state.fileName = `${iso(new Date())}_${slug(vals.nachname)}_${slug(vals.vorname)}_Mitgliedsvertrag.pdf`;
     if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
     state.blobUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    state.done = { upload: false, mail: false };
+    state.done = { upload: false, mail: false, intern: false }; state.vals = vals;
     showDone(vals);
   } catch (err) { console.error(err); toast("PDF konnte nicht erstellt werden: " + err.message, 6000); }
   b.disabled = false; b.textContent = "Vertrag erstellen";
@@ -364,7 +364,7 @@ function showDone(vals) {
 }
 $("backBtn").addEventListener("click", () => { $("doneView").hidden = true; $("formView").hidden = false; });
 $("nextBtn").addEventListener("click", () => {
-  if (msReady() && !(state.done.upload && state.done.mail) && !$("nextBtn").dataset.arm) {
+  if (msReady() && !allDone() && !$("nextBtn").dataset.arm) {
     $("nextBtn").dataset.arm = 1; $("nextBtn").textContent = "Noch nicht gesendet. Trotzdem neu?";
     setTimeout(() => { delete $("nextBtn").dataset.arm; $("nextBtn").textContent = "Nächster Vertrag"; }, 4000); return;
   }
@@ -453,6 +453,33 @@ async function upload() {
   const res = await graph("PUT", `${CFG.driveBasis || "/me/drive"}/root:/${path}:/content?@microsoft.graph.conflictBehavior=rename`, state.pdf, { "Content-Type": "application/pdf" });
   state.webUrl = res?.webUrl;
 }
+const STEPS = ["upload", "mail", "intern"];
+const allDone = () => STEPS.every(k => state.done[k]);
+async function sendMessage(message) {
+  const sender = (CFG.absender || "").trim();
+  const me = !sender || sender.toLowerCase() === account.username.toLowerCase();
+  if (!me) message.from = { emailAddress: { address: sender } };
+  await graph("POST", me ? "/me/sendMail" : `/users/${encodeURIComponent(sender)}/sendMail`, JSON.stringify({ message, saveToSentItems: true }), { "Content-Type": "application/json" });
+}
+async function intern() {
+  const v = state.vals, t = TARIFE.find(t => t.key === state.tarif);
+  const quellen = QUELLEN.filter(([k]) => $("quelle_" + k).checked).map(([k, l]) => k === "sonstiges" && v.quelle_text ? `Sonstiges: ${v.quelle_text}` : l).join(", ");
+  const rows = [["Vorname", v.vorname], ["Nachname", v.nachname], ["Geburtsdatum", v.geburtsdatum], ["Straße", v.strasse], ["PLZ / Ort", `${v.plz} ${v.ort}`],
+    ["E-Mail", v.email], ["Telefon", v.telefon], ["Tarif", `${t.name} (${t.price} € / Woche)`], ["Monatsbeitrag", eur(t.monat)],
+    ["Trainingsbeginn", v.trainingsstart], ["Vertragsstart", v.vertragsstart], ["Anteilige Tage", v.anteilige_tage],
+    ["Kontoinhaber/in", v.kontoinhaber || `${v.vorname} ${v.nachname}`], ["IBAN", v.iban], ["BIC", v.bic], ["Kreditinstitut", v.bank],
+    ["Aufmerksam durch", quellen], ["Sondervermerk", v.sondervermerk], ["Aufgenommen mit", account.username], ["Vertrags-ID", state.id]];
+  const html = `<p><b>Neues Mitglied – bitte in Virtuagym anlegen.</b> Wenn erledigt, die Mail abhaken (Kennzeichnung "Als erledigt markieren").</p>
+<table cellpadding="4" style="border-collapse:collapse;font-family:Segoe UI,Arial,sans-serif;font-size:14px">${rows.map(([k, x]) =>
+    `<tr><td style="color:#666;padding-right:16px;vertical-align:top">${esc(k)}</td><td><b>${esc(x || "–")}</b></td></tr>`).join("")}</table>
+${state.webUrl ? `<p><a href="${esc(state.webUrl)}">Vertrag im OneDrive öffnen</a></p>` : ""}`;
+  await sendMessage({
+    subject: `Neuer Vertrag – Virtuagym anlegen: ${v.nachname}, ${v.vorname} · ${t.name} · Start ${v.vertragsstart}`,
+    body: { contentType: "HTML", content: html },
+    toRecipients: [{ emailAddress: { address: CFG.internAn || "kontakt@core-darmstadt.com" } }],
+    attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: state.fileName, contentType: "application/pdf", contentBytes: await b64(state.pdf) }]
+  });
+}
 async function mail() {
   const to = $("email").value.trim(), vn = $("vorname").value.trim();
   const t = TARIFE.find(t => t.key === state.tarif);
@@ -469,43 +496,40 @@ async function mail() {
     attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: state.fileName, contentType: "application/pdf", contentBytes: await b64(state.pdf) }]
   };
   if (CFG.bccStudio) message.bccRecipients = [{ emailAddress: { address: CFG.bccStudio } }];
-  const sender = (CFG.absender || "").trim();
-  const me = !sender || sender.toLowerCase() === account.username.toLowerCase();
-  if (!me) message.from = { emailAddress: { address: sender } };
-  await graph("POST", me ? "/me/sendMail" : `/users/${encodeURIComponent(sender)}/sendMail`, JSON.stringify({ message, saveToSentItems: true }), { "Content-Type": "application/json" });
+  await sendMessage(message);
 }
 
-const stepInfo = { upload: "Im OneDrive abgelegt", mail: "Kopie an das Mitglied gesendet" };
+const stepInfo = { upload: "Im OneDrive abgelegt", mail: "Kopie an das Mitglied gesendet", intern: "Info an das Studio gesendet (Virtuagym anlegen)" };
 function renderSteps(run, err) {
   const ul = $("steps"), to = $("email").value.trim();
   if (!msReady()) {
     ul.innerHTML = `<li class="run"><b>i</b><span>Microsoft 365 ist noch nicht eingerichtet. Du kannst das PDF ansehen und herunterladen.</span></li>`;
     $("sendBtn").hidden = true; return;
   }
-  $("sendBtn").hidden = state.done.upload && state.done.mail;
-  $("sendBtn").textContent = account ? (state.done.upload || state.done.mail ? "Erneut versuchen" : "Kopie senden und ablegen") : "Anmelden, senden und ablegen";
-  const lab = { upload: `Ablage in OneDrive: ${CFG.ablageOrdner || "Mitgliedsverträge"}/${new Date().getFullYear()}`, mail: `Kopie per E-Mail an ${to} (von ${CFG.absender || "deinem Konto"})` };
-  ul.innerHTML = ["upload", "mail"].map(k => {
+  $("sendBtn").hidden = allDone();
+  $("sendBtn").textContent = account ? (STEPS.some(k => state.done[k]) ? "Erneut versuchen" : "Kopie senden und ablegen") : "Anmelden, senden und ablegen";
+  const lab = { upload: `Ablage in OneDrive: ${CFG.ablageOrdner || "Mitgliedsverträge"}/${new Date().getFullYear()}`, mail: `Kopie per E-Mail an ${to} (von ${CFG.absender || "deinem Konto"})`, intern: `Info "Virtuagym anlegen" an ${CFG.internAn || "kontakt@core-darmstadt.com"}` };
+  ul.innerHTML = STEPS.map(k => {
     if (state.done[k]) return `<li class="ok"><b>✓</b><span>${esc(stepInfo[k])}${k === "upload" && state.webUrl ? ` · <a href="${esc(state.webUrl)}" target="_blank" rel="noopener">öffnen</a>` : ""}</span></li>`;
     if (err && err[k]) return `<li class="err"><b>!</b><span>${esc(lab[k])}: ${esc(err[k])}</span></li>`;
     return `<li class="run"><b>${run === k ? "…" : "○"}</b><span>${esc(lab[k])}</span></li>`;
   }).join("");
-  if (state.done.upload && state.done.mail) $("doneTitle").textContent = "Fertig: gesendet und abgelegt";
+  if (allDone()) $("doneTitle").textContent = "Fertig: gesendet und abgelegt";
 }
 async function sendAll() {
   if (!account) { stash(); return msal.loginRedirect({ scopes: SCOPES }); }
   const b = $("sendBtn"); b.disabled = true; const err = {};
-  for (const k of ["upload", "mail"]) {
+  for (const k of STEPS) {
     if (state.done[k]) continue;
     renderSteps(k, err);
-    try { await (k === "upload" ? upload() : mail()); state.done[k] = true; }
+    try { await ({ upload, mail, intern })[k](); state.done[k] = true; }
     catch (e) { console.error(e); err[k] = explain(e, k); }
   }
   renderSteps(null, err); b.disabled = false;
-  if (state.done.upload && state.done.mail) toast("Vertrag gesendet und abgelegt.");
+  if (allDone()) toast("Vertrag gesendet und abgelegt.");
 }
 function explain(e, k) {
-  if (e.status === 403 && k === "mail") return `Keine Berechtigung, als ${CFG.absender} zu senden. Im Exchange Admin Center beim Postfach "Senden als" für dein Konto freigeben.`;
+  if (e.status === 403 && k !== "upload") return `Keine Berechtigung, als ${CFG.absender} zu senden. Im Exchange Admin Center beim Postfach "Senden als" für dein Konto freigeben.`;
   if (e.status === 401) return "Anmeldung abgelaufen. Bitte erneut versuchen.";
   if (!navigator.onLine) return "Keine Internetverbindung.";
   return e.message;
